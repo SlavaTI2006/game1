@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Math Quest — Fractions &amp; Geometry</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --accent:#FF9800; --accent-dark:#E65100; }
+  body {
+    font-family: "Segoe UI", "Trebuchet MS", Arial, sans-serif;
+    background: linear-gradient(160deg, #1a1a3e 0%, #3c1e5f 55%, #5b1e6d 100%);
+    min-height: 100vh; color: #2b2b3a;
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+    overflow-x: hidden;
+  }
+  .card {
+    background: #fffdf8; border-radius: 28px; padding: 28px 26px;
+    width: min(620px, 96vw); box-shadow: 0 24px 60px rgba(0,0,0,.45);
+    position: relative;
+  }
+  h1 { font-size: 2.3rem; text-align: center; }
+  h1 .emoji { display: inline-block; animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+  .subtitle { text-align: center; color: #7b7b8a; margin: 6px 0 18px; font-size: 1.05rem; }
+  .level-grid { display: flex; flex-direction: column; gap: 14px; }
+  .level-card {
+    display: flex; align-items: center; gap: 16px; width: 100%;
+    border: none; border-radius: 20px; padding: 16px 18px; cursor: pointer;
+    color: #fff; font-size: 1.1rem; text-align: left; position: relative;
+    transition: transform .12s, box-shadow .12s; box-shadow: 0 8px 18px rgba(0,0,0,.25);
+  }
+  .level-card:hover:not(:disabled) { transform: translateY(-3px) scale(1.01); }
+  .level-card:disabled { cursor: not-allowed; opacity: .55; filter: grayscale(.4); }
+  .level-card .big { font-size: 2rem; }
+  .level-card .info { flex: 1; }
+  .level-card .info b { display: block; font-size: 1.25rem; }
+  .level-card .info span { font-size: .9rem; opacity: .92; }
+  .stars { letter-spacing: 2px; font-size: 1.05rem; }
+  .lock { font-size: 1.6rem; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); }
+  .btn {
+    border: none; border-radius: 16px; padding: 14px 22px; font-size: 1.15rem;
+    cursor: pointer; color: #fff; font-weight: 700;
+    background: var(--accent); box-shadow: 0 6px 0 var(--accent-dark), 0 10px 18px rgba(0,0,0,.2);
+    transition: transform .08s, box-shadow .08s;
+  }
+  .btn:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--accent-dark); }
+  .btn.ghost { background: #fffdf8; color: var(--accent-dark); box-shadow: 0 4px 0 #ddd6c8, inset 0 0 0 3px var(--accent); }
+  .btn-row { display: flex; gap: 12px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+  .howto { background:#f4efe4; border-radius: 16px; padding: 12px 16px; margin-top: 18px; font-size: .93rem; color: #5a5548; }
+  .howto b { color: #3a3426; }
+  .hidden { display: none !important; }
+
+  /* ---- game screen ---- */
+  .topbar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+  .topbar .lvlname { font-weight: 800; font-size: 1.15rem; flex: 1; }
+  .hearts { font-size: 1.3rem; letter-spacing: 2px; }
+  .icon-btn { background:none; border:none; font-size:1.35rem; cursor:pointer; }
+  .progress { height: 14px; background: #eee6d8; border-radius: 999px; overflow: hidden; margin-bottom: 6px; }
+  .progress .fill { height: 100%; width: 0%; background: var(--accent); border-radius: 999px; transition: width .3s; }
+  .qcount { text-align: right; font-size: .85rem; color: #99937f; margin-bottom: 8px; }
+  #qtext { text-align: center; font-size: 1.35rem; font-weight: 700; color: #3a3426; min-height: 2.2em; margin-bottom: 8px; }
+  #qcanvas { display: block; margin: 0 auto; width: min(78vw, 300px); border-radius: 16px; background: #fff; }
+  #piecesWrap { text-align: center; }
+  #pieces { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin: 6px 0 14px; }
+  .piece {
+    width: 50px; height: 62px; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(160deg, #d0883f, #8d5524);
+    border: 3px solid #5c3317; box-shadow: inset 0 6px 0 rgba(255,255,255,.25);
+    transition: transform .12s;
+  }
+  .piece:hover { transform: translateY(-4px); }
+  .piece.on { background: linear-gradient(160deg, #54321f, #2f1c10); box-shadow: inset 0 0 0 3px #ffd54f; transform: translateY(-4px); }
+  #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  .choice {
+    border: 3px solid #e8dfce; background: #fff; border-radius: 16px;
+    padding: 12px 8px; font-size: 1.15rem; font-weight: 700; cursor: pointer;
+    color: #3a3426; min-height: 74px; display: flex; align-items: center; justify-content: center;
+    transition: transform .1s, box-shadow .1s, background .15s;
+  }
+  .choice:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,0,.12); }
+  .choice.good { background: #c8f7d6; border-color: #2e9e4f; }
+  .choice.bad { background: #ffe0dd; border-color: #d64541; animation: shake .35s; }
+  .choice.dim { opacity: .45; }
+  .frac { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; direction: ltr; unicode-bidi: isolate; }
+  .frac .num { border-bottom: 3px solid currentColor; padding: 0 6px 2px; }
+  .frac .den { padding: 2px 6px 0; }
+  #fb { text-align: center; font-size: 1.05rem; font-weight: 700; min-height: 1.6em; margin-top: 10px; }
+  #fb.good { color: #2e9e4f; } #fb.bad { color: #d64541; }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+  .svgopt svg { display: block; margin: 0 auto; }
+
+  /* ---- complete / gameover ---- */
+  .big-emoji { font-size: 4rem; text-align: center; animation: pop .5s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes pop { 0%{transform:scale(0)} 100%{transform:scale(1)} }
+  .big-stars { text-align: center; font-size: 2.6rem; letter-spacing: 6px; margin: 8px 0; }
+  .big-stars .got { color: #ffb300; text-shadow: 0 2px 0 #c77f00; }
+  .big-stars .not { color: #d9d2c2; }
+  .center { text-align: center; }
+  .statline { color: #7b7b8a; font-size: 1rem; }
+  .statsbox { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 6px; }
+  .statcell { background: #f4efe4; border-radius: 14px; padding: 12px 8px; }
+  .statcell .snum { display: block; font-size: 1.7rem; font-weight: 800; color: var(--accent-dark); line-height: 1.1; }
+  .statcell .slab { font-size: .8rem; color: #7b7b8a; }
+  .statcell.good .snum { color: #2e9e4f; }
+  .statcell.bad .snum { color: #d64541; }
+  .wrongtitle { margin-top: 12px; font-weight: 700; font-size: .95rem; color: #5a5548; }
+  .wronglist { max-height: 120px; overflow-y: auto; background: #faf6ec; border: 1px solid #e8dfce; border-radius: 12px; padding: 8px 12px; margin-top: 6px; text-align: left; font-size: .85rem; color: #5a5548; }
+  .wronglist li { margin: 4px 0; }
+  .wronglist .wnum { font-weight: 700; color: #d64541; }
+  body.lang-he .wronglist { text-align: right; }
+  .pulse { animation: pop .4s ease; }
+  .confetti { position: fixed; top: -16px; width: 12px; height: 16px; z-index: 99; pointer-events: none; border-radius: 3px; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(108vh) rotate(780deg); opacity: .85; } }
+  .freezeboard { position: absolute; inset: 0; z-index: 5; border-radius: inherit; display: none; }
+  .freezeboard.on { display: block; }
+  .dir-ltr { direction: ltr; }
+  .dir-rtl { direction: rtl; }
+  body.lang-he .card, body.lang-he #screen-game, body.lang-he .choice, body.lang-he #qtext, body.lang-he .howto, body.lang-he .lvlname, body.lang-he .qcount, body.lang-he .statline, body.lang-he #compTitle, body.lang-he h1, body.lang-he .subtitle { direction: rtl; text-align: right; }
+  body.lang-he .center, body.lang-he #screen-complete, body.lang-he #screen-over { text-align: center; }
+  body.lang-he .subtitle, body.lang-he #compTitle, body.lang-he h1, body.lang-he .center { text-align: center; }
+  .hl { color: #E65100; }
+  @media (max-width: 480px) {
+    h1 { font-size: 1.7rem; }
+    #qtext { font-size: 1.15rem; }
+    .choice { min-height: 62px; font-size: 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ MENU ============ -->
+<div class="card" id="screen-menu">
+  <h1><span class="emoji">🧮</span> <span id="appTitle">Math Quest</span></h1>
+  <p class="subtitle" id="appSubtitle">Fractions &amp; Geometry adventure</p>
+  <div class="level-grid" id="levelGrid"></div>
+  <div class="btn-row">
+    <button class="btn" id="muteBtn">🔊</button>
+    <button class="btn ghost" id="lngSwitch">עברית</button>
+  </div>
+  <div class="howto" id="howto"></div>
+</div>
+
+<!-- ============ GAME ============ -->
+<div class="card hidden" id="screen-game">
+  <div class="topbar">
+    <button class="icon-btn" id="quitBtn" title="Back to menu">✕</button>
+    <div class="lvlname" id="lvlName">Level 1 · Fractions</div>
+    <div class="hearts" id="hearts">❤️❤️❤️</div>
+  </div>
+  <div class="progress"><div class="fill" id="progressFill"></div></div>
+  <div class="qcount" id="qcount">Question 1 of 8</div>
+  <div id="qtext"></div>
+  <canvas id="qcanvas" width="260" height="230"></canvas>
+  <div id="piecesWrap" class="hidden">
+    <div id="pieces"></div>
+    <button class="btn" id="checkBtn">Check ✓</button>
+  </div>
+  <div id="choices"></div>
+  <div id="fb"></div>
+</div>
+
+<!-- ============ LEVEL COMPLETE ============ -->
+<div class="card hidden center" id="screen-complete">
+  <div class="big-emoji" id="compEmoji">🏆</div>
+  <h1 id="compTitle">Level Complete!</h1>
+  <div class="big-stars" id="compStars"></div>
+  <div class="statsbox" id="compStatsBox">
+    <div class="statcell"><span class="snum" id="statRight">0</span><span class="slab" id="lblRight">Correct</span></div>
+    <div class="statcell bad"><span class="snum" id="statWrong">0</span><span class="slab" id="lblWrong">Wrong</span></div>
+    <div class="statcell"><span class="snum" id="statPct">0%</span><span class="slab" id="lblPct">Success rate</span></div>
+    <div class="statcell"><span class="snum" id="statScore">0</span><span class="slab" id="lblScore">Score</span></div>
+  </div>
+  <div id="wrongWrap" class="hidden">
+    <div class="wrongtitle" id="lblWrongList">Questions to review:</div>
+    <ul class="wronglist" id="wrongList"></ul>
+  </div>
+  <div class="btn-row">
+    <button class="btn ghost" id="replayBtn">↻ Replay</button>
+    <button class="btn" id="nextBtn">Next level ▶</button>
+    <button class="btn ghost" id="menuBtn">Menu</button>
+  </div>
+</div>
+
+<!-- ============ GAME OVER ============ -->
+<div class="card hidden center" id="screen-over">
+  <div class="big-emoji">💔</div>
+  <h1 id="overTitle">Out of hearts!</h1>
+  <div class="statsbox">
+    <div class="statcell good"><span class="snum" id="overRight">0</span><span class="slab" id="overLblRight">Correct</span></div>
+    <div class="statcell bad"><span class="snum" id="overWrong">0</span><span class="slab" id="overLblWrong">Wrong</span></div>
+    <div class="statcell"><span class="snum" id="overPct">0%</span><span class="slab" id="overLblPct">Success rate</span></div>
+    <div class="statcell"><span class="snum" id="overScore">0</span><span class="slab" id="overLblScore">Score</span></div>
+  </div>
+  <div id="overWrongWrap" class="hidden">
+    <div class="wrongtitle" id="overLblWrongList">Questions to review:</div>
+    <ul class="wronglist" id="overWrongList"></ul>
+  </div>
+  <p class="statline" id="overStats"></p>
+  <div class="btn-row">
+    <button class="btn" id="retryBtn">↻ Try again</button>
+    <button class="btn ghost" id="overMenuBtn">Menu</button>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ======================= helpers ======================= */
+const $ = s => document.querySelector(s);
+const rand = (a, b) => Math.floor(Math.random() * (b - a + 1)) + a;
+const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+function shuffle(arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; }
+function weightPick(pairs) {
+  const total = pairs.reduce((s, p) => s + p[1], 0);
+  let r = Math.random() * total;
+  for (const [val, w] of pairs) { r -= w; if (r <= 0) return val; }
+  return pairs[pairs.length - 1][0];
+}
+function fracHTML(num, den) {
+  return `<span class="frac"><span class="num">${num}</span><span class="den">${den}</span></span>`;
+}
+
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('mq_' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('mq_' + k, JSON.stringify(v)); } catch (e) {} }
+};
+
+/* ======================= sound ======================= */
+let AC = null;
+function ac() { if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); } return AC; }
+let muted = store.get('muted', false);
+function tone(f, dur, type, delay) {
+  if (muted) return;
+  const c = ac(); if (!c) return;
+  const t0 = c.currentTime + (delay || 0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(0.18, t0 + 0.02);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(c.destination);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+const sndGood = () => { tone(523, 0.13); tone(659, 0.18, 'sine', 0.11); };
+const sndBad  = () => { tone(190, 0.22, 'sawtooth'); };
+const sndWin  = () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.18, 'sine', i * 0.13)); };
+const sndLock = () => { tone(160, 0.12, 'square'); tone(120, 0.12, 'square', 0.12); };
+
+function updateMuteBtn() {
+  $('#muteBtn').textContent = muted ? '🔇' : '🔊';
+}
+$('#muteBtn').addEventListener('click', () => { muted = !muted; store.set('muted', muted); if (!muted) tone(500, 0.1); updateMuteBtn(); });
+
+/* ======================= levels ======================= */
+const LEVELS = [
+  { id: 1, title: 'Fractions', emoji: '🍕', color: '#FF9800', dark: '#E65100', desc: 'Pizzas, chocolate bars & parts — how much is shaded?' },
+  { id: 2, title: 'Geometry', emoji: '📐', color: '#26A69A', dark: '#00695C', desc: 'Name the shapes and count the sides!' },
+  { id: 3, title: 'Mega Mix', emoji: '🏆', color: '#AB47BC', dark: '#6A1B9A', desc: 'The boss round — fraction × geometry!' }
+];
+const QS = { 1: 8, 2: 8, 3: 10 };
+
+/* ======================= i18n (English / Hebrew) ======================= */
+const LANG = {
+  en: {
+    appTitle: 'Math Quest',
+    appSubtitle: 'Fractions & Geometry adventure',
+    howto: 'How to play: Answer 8–10 questions per level. You have <b>3 hearts</b> ❤️ — a wrong answer costs one. Finish a level to unlock the next and earn up to <b>3 stars</b> ★. Level 1 is Fractions 🍕, Level 2 is Geometry 📐, and Level 3 is the Mega Mix boss 🏆 where fractions meet shapes!',
+    langBtn: 'עברית',
+    qOf: (a, b) => `Question ${a} of ${b}`,
+    lvlName: (n, t) => t,
+    shdPie: 'What fraction of the pizza is shaded?',
+    shdBar: 'What fraction of the chocolate bar is shaded?',
+    shdGrid: 'What fraction of the big square is shaded?',
+    shadeParts: (f, n) => `Click the chocolate pieces to shade ${f} of the bar. Then press Check!`,
+    cmpBars: 'Which bar shows the bigger fraction? (bar A vs bar B)',
+    aBigger: 'A is bigger',
+    bBigger: 'B is bigger',
+    equal: 'They are equal',
+    shapeName: 'What shape is this?',
+    shapeSides: (s) => `How many sides does the ${s} have?`,
+    sidesPick: (n) => `Click the shape with ${n} sides`,
+    setFrac: 'What fraction of the shapes are circles?',
+    correct: '🎉 Correct!',
+    wrong: (a) => `😅 ${a}`,
+    check: 'Check ✓',
+    complete: (n) => `Level ${n} Complete!`,
+    compStats: (s, t) => `You scored ${s} of ${t}`,
+    lblRight: 'Correct',
+    lblWrong: 'Wrong',
+    lblPct: 'Success rate',
+    lblScore: 'Score',
+    lblWrongList: 'Questions to review:',
+    wrongItem: (n, text) => `Q${n}: ${text}`,
+    next: 'Next level ▶',
+    nextName: (t) => `Next: ${t} ▶`,
+    replay: '↻ Replay',
+    menu: 'Menu',
+    over: 'Out of hearts!',
+    overStats: (s) => `You answered ${s} correctly before running out of hearts.`,
+    tryAgain: '↻ Try again',
+    level_1: 'Level 1: Fractions',
+    level_2: 'Level 2: Geometry',
+    level_3: 'Level 3: Mega Mix',
+    desc_1: 'Pizzas, chocolate bars & parts — how much is shaded?',
+    desc_2: 'Name the shapes and count the sides!',
+    desc_3: 'The boss round — fraction × geometry!',
+    answerIs: (a) => `Not quite — the answer is ${a}`,
+    shapeFallback: 'the highlighted shape',
+    circle: 'Circle', triangle: 'Triangle', square: 'Square', rectangle: 'Rectangle', pentagon: 'Pentagon', hexagon: 'Hexagon', octagon: 'Octagon'
+  },
+  he: {
+    appTitle: 'הרפתקאת חשבון',
+    appSubtitle: 'הרפתקה של שברים וגיאומטריה',
+    howto: 'איך משחקים: ענה על 8–10 שאלות בכל שלב. יש לך <b>3 לבבות</b> ❤️ — תשובה שגויה עולה בלב אחד. סיים שלב כדי לפתוח את הבא ולקבל עד <b>3 כוכבים</b> ★. שלב 1: שברים 🍕, שלב 2: גיאומטריה 📐, ושלב 3: הבוס 🏆 — שילוב של שברים וצורות!',
+    langBtn: 'English',
+    qOf: (a, b) => `שאלה ${a} מתוך ${b}`,
+    lvlName: (n, t) => t,
+    shdPie: 'איזה שבר מהפיצה מוצל?',
+    shdBar: 'איזה שבר של חפיסת השוקולד מוצל?',
+    shdGrid: 'איזה שבר מהריבוע הגדול מוצל?',
+    shadeParts: (f, n) => `הקש על חלקי השוקולד כדי להצל ${f} מהחפיסה. ואז לחץ על בדיקה!`,
+    cmpBars: 'איזה פס מראה את השבר הגדול יותר? (פס א לעומת פס ב)',
+    aBigger: 'א גדול יותר',
+    bBigger: 'ב גדול יותר',
+    equal: 'הם שווים',
+    shapeName: 'איזו צורה זאת?',
+    shapeSides: (s) => `כמה צלעות יש ל-${s}?`,
+    sidesPick: (n) => `הקש על הצורה בעלת ${n} צלעות`,
+    setFrac: 'איזה שבר מהצורות הם עיגולים?',
+    correct: '🎉 נכון!',
+    wrong: (a) => `😅 ${a}`,
+    complete: (n) => `השלב ${n} הושלם!`,
+    compStats: (s, t) => `קיבלת ${s} מתוך ${t}`,
+    lblRight: 'נכון',
+    lblWrong: 'שגוי',
+    lblPct: 'אחוז הצלחה',
+    lblScore: 'ניקוד',
+    lblWrongList: 'שאלות לחזרה:',
+    wrongItem: (n, text) => `שאלה ${n}: ${text}`,
+    next: 'השלב הבא ▶',
+    nextName: (t) => `הבא: ${t} ▶`,
+    replay: '↻ לשחק שוב',
+    menu: 'תפריט',
+    over: 'נגמרו הלבבות!',
+    overStats: (s) => `ענית נכון על ${s} שאלות לפני שנגמרו לך הלבבות.`,
+    tryAgain: '↻ לנסות שוב',
+    level_1: 'שלב 1: שברים',
+    level_2: 'שלב 2: גיאומטריה',
+    level_3: 'שלב 3: Mega Mix',
+    desc_1: 'פיצות, חפיסות שוקולד וחלקים — כמה מוצל?',
+    desc_2: 'תן שם לצורות וספור את הצלעות!',
+    desc_3: 'שלב הבוס — שברים פוגשים צורות!',
+    answerIs: (a) => `לא ממש — התשובה היא ${a}`,
+    shapeFallback: 'הצורה המסומנת',
+    circle: 'עיגול', triangle: 'משולש', square: 'ריבוע', rectangle: 'מלבן', pentagon: 'מחומש', hexagon: 'משושה', octagon: 'מתומן'
+  }
+};
+
+/* ======================= language state ======================= */
+let lang = store.get('lang', 'en');
+let T = LANG[lang];
+function setLang(l, save) {
+  lang = l;
+  T = LANG[lang];
+  if (save !== false) store.set('lang', lang);
+  applyLang();
+}
+$('#lngSwitch').addEventListener('click', () => {
+  setLang(lang === 'en' ? 'he' : 'en');
+  tone(500, 0.1);
+});
+
+/* ======================= shape vocabulary ======================= */
+const SHAPE_NAMES = ['circle', 'triangle', 'square', 'rectangle', 'pentagon', 'hexagon', 'octagon'];
+const SHAPE_COLOR = {
+  circle: '#F44336', triangle: '#FF9800', square: '#43A047', rectangle: '#1E88E5',
+  pentagon: '#8E24AA', hexagon: '#FBC02D', octagon: '#00ACC1'
+};
+const SIDES = { circle: 0, triangle: 3, square: 4, rectangle: 4, pentagon: 5, hexagon: 6, octagon: 8 };
+const SIDES_POOL = [3, 4, 5, 6, 8];
+const SHAPE_LABEL = { circle: 'Circle', triangle: 'Triangle', square: 'Square', rectangle: 'Rectangle', pentagon: 'Pentagon', hexagon: 'Hexagon', octagon: 'Octagon' };
+
+function polyPts(n, r, ox, oy, rot) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (rot == null ? -Math.PI / 2 : rot) + i * 2 * Math.PI / n;
+    pts.push([ox + r * Math.cos(a), oy + r * Math.sin(a)]);
+  }
+  return pts;
+}
+function svgShape(name) {
+  const s = 64, c = 32, r = 24, col = SHAPE_COLOR[name];
+  const stroke = 'rgba(0,0,0,.35)', sw = 4;
+  let body;
+  if (name === 'circle') body = `<circle cx="${c}" cy="${c}" r="${r}" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  else if (name === 'rectangle') body = `<rect x="${c - 30}" y="${c - 17}" width="60" height="34" rx="3" fill="${col}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  else { body = `<polygon points="${polyPts(SIDES[name], r, c, c).map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="${col}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`; }
+  return `<svg class="svgopt" width="${s}" height="${s}" viewBox="0 0 ${s} ${s}">${body}</svg>`;
+}
+
+/* ======================= canvas drawing ======================= */
+const CW = 260, CH = 230;
+function getCtx() {
+  const cv = $('#qcanvas');
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0, 0, CW, CH);
+  return ctx;
+}
+function drawPie(n, k) {
+  const ctx = getCtx();
+  const cx = 130, cy = 118, r = 95;
+  ctx.lineWidth = 4; ctx.strokeStyle = '#5D4037';
+  for (let i = 0; i < n; i++) {
+    const a0 = -Math.PI / 2 + i * 2 * Math.PI / n;
+    const a1 = a0 + 2 * Math.PI / n;
+    ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, r, a0, a1); ctx.closePath();
+    ctx.fillStyle = i < k ? '#E65100' : '#FFE0B2';
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+}
+function drawBar(n, k, y0, h, x0, w) {
+  const ctx = getCtx();
+  x0 = x0 == null ? 22 : x0; y0 = y0 == null ? 60 : y0;
+  w = w == null ? 216 : w; h = h == null ? 110 : h;
+  ctx.lineWidth = 3; ctx.strokeStyle = '#5D4037'; ctx.lineJoin = 'round';
+  const sw = w / n;
+  for (let i = 0; i < n; i++) {
+    ctx.fillStyle = i < k ? '#8D5524' : '#E7C79B';
+    ctx.fillRect(x0 + i * sw + 1.5, y0 + 1.5, sw - 3, h - 3);
+    ctx.strokeRect(x0 + i * sw + 1.5, y0 + 1.5, sw - 3, h - 3);
+  }
+}
+function drawGrid(cols, rows, k) {
+  const ctx = getCtx();
+  const m = 14;
+  const cw = (CW - 2 * m) / cols;
+  const ch = (CH - 2 * m) / rows;
+  for (let i = 0; i < cols * rows; i++) {
+    const c = i % cols, r2 = Math.floor(i / cols);
+    const x = m + c * cw, y = m + r2 * ch;
+    ctx.fillStyle = i < k ? '#1976D2' : '#E3F2FD';
+    ctx.fillRect(x, y, cw, ch);
+    ctx.strokeStyle = '#0D47A1'; ctx.lineWidth = 3;
+    ctx.strokeRect(x, y, cw, ch);
+  }
+}
+function drawGeo(ctx, name, cx, cy, r) {
+  const col = SHAPE_COLOR[name];
+  ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+  ctx.fillStyle = col;
+  if (name === 'circle') { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (name === 'rectangle') { ctx.beginPath(); ctx.rect(cx - r * 1.15, cy - r * 0.65, r * 2.3, r * 1.3); ctx.fill(); ctx.stroke(); }
+  else { ctx.beginPath(); polygonPath(ctx, name, cx, cy, r); ctx.fill(); ctx.stroke(); }
+}
+function drawGeoWithFace(name) {
+  const ctx = getCtx();
+  const cx = 130, cy = 118, r = 88;
+  drawGeo(ctx, name, cx, cy, r);
+  // cute face
+  ctx.fillStyle = 'white';
+  ctx.beginPath(); ctx.arc(cx - r * 0.30, cy - r * 0.18, r * 0.13, 0, Math.PI * 2); ctx.arc(cx + r * 0.30, cy - r * 0.18, r * 0.13, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#333';
+  ctx.beginPath(); ctx.arc(cx - r * 0.30, cy - r * 0.18, r * 0.05, 0, Math.PI * 2); ctx.arc(cx + r * 0.30, cy - r * 0.18, r * 0.05, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#333'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(cx, cy + r * 0.12, r * 0.32, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+}
+function polygonPath(ctx, name, cx, cy, r) {
+  const pts = polyPts(SIDES[name], r, cx, cy);
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+  ctx.closePath();
+}
+function drawMini(ctx, name, x, y, s) {
+  // small shape, no face
+  const col = SHAPE_COLOR[name];
+  ctx.fillStyle = col; ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+  if (name === 'circle') { ctx.beginPath(); ctx.arc(x, y, s / 2 - 1, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
+  else if (name === 'rectangle') { ctx.fillRect(x - s * 0.62, y - s * 0.36, s * 1.24, s * 0.72); ctx.strokeRect(x - s * 0.62, y - s * 0.36, s * 1.24, s * 0.72); }
+  else { ctx.beginPath(); const pts = polyPts(SIDES[name], s / 2 - 2, x, y); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+}
+function drawCompare(a, b, c, d) {
+  const ctx = getCtx();
+  ctx.font = 'bold 24px sans-serif'; ctx.fillStyle = '#5D4037'; ctx.textAlign = 'left';
+  ctx.fillText('A', 8, 48);
+  ctx.fillText('B', 8, 158);
+  const bars = [[a, b, 56, 22, 64], [c, d, 128, 22, 64]];
+  for (const [num, den, y, x0, h] of bars) {
+    ctx.lineWidth = 3; ctx.strokeStyle = '#5D4037'; ctx.lineJoin = 'round';
+    const w = 216, sw = w / den;
+    for (let i = 0; i < den; i++) {
+      ctx.fillStyle = i < num ? '#AB47BC' : '#EDE7F6';
+      ctx.fillRect(x0 + i * sw + 1.5, y + 1.5, sw - 3, h - 3);
+      ctx.strokeRect(x0 + i * sw + 1.5, y + 1.5, sw - 3, h - 3);
+    }
+  }
+}
+function drawSetGrid(typesArr, target, cols) {
+  const ctx = getCtx();
+  const m = 16;
+  const rows = Math.ceil(typesArr.length / cols);
+  const cw = (CW - 2 * m) / cols;
+  const ch = (CH - 2 * m) / rows;
+  const s = Math.min(cw, ch) - 12;
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2;
+  for (let i = 0; i < typesArr.length; i++) {
+    const c = i % cols, r2 = Math.floor(i / cols);
+    const x = m + c * cw, y = m + r2 * ch;
+    if (i % cols === 0 && i > 0 && false) {}
+    ctx.beginPath(); ctx.rect(x + 3, y + 3, cw - 6, ch - 6); ctx.stroke();
+    drawMini(ctx, typesArr[i], x + cw / 2, y + ch / 2, s);
+  }
+}
+
+/* ======================= question generators ======================= */
+function fractionPool() {
+  return ['1/2','1/3','1/4','2/3','3/4','1/5','2/5','3/5','4/5','1/6','5/6','1/8','3/8','7/8','2/4','3/6','1/10','3/10','7/10'];
+}
+function buildFractionOptions(k, n) {
+  const correct = `${k}/${n}`;
+  const val = k / n;
+  // Never offer a distractor that is mathematically equal to the answer.
+  const pool = fractionPool().filter(f => {
+    const [a, b] = f.split('/').map(Number);
+    return Math.abs(a / b - val) > 1e-9;
+  });
+  const comp = `${n - k}/${n}`;
+  if (comp !== correct && !pool.includes(comp) && Math.abs((n - k) / n - val) > 1e-9) pool.push(comp);
+  const seen = new Set([correct]);
+  const opts = [{ label: fracHTML(k, n), plain: `${k}/${n}`, correct: true }];
+  let guard = 0;
+  while (opts.length < 4 && guard < 300) {
+    guard++;
+    const f = pool[rand(0, pool.length - 1)];
+    if (!seen.has(f)) { seen.add(f); const [a, b] = f.split('/').map(Number); opts.push({ label: fracHTML(a, b), plain: f, correct: false }); }
+  }
+  return shuffle(opts);
+}
+
+function qFractionIdentify(availFigs) {
+  const fig = pick(availFigs);
+  let n, k, cols = 3, rows = 3;
+  if (fig === 'pie') { n = rand(2, 8); k = rand(1, n - 1); }
+  else if (fig === 'bar') { n = rand(2, 8); k = rand(1, n - 1); }
+  else if (fig === 'grid4') { cols = 4; rows = 3; n = 12; k = rand(1, n - 1); }
+  else { cols = 3; rows = 3; n = 9; k = rand(1, n - 1); }
+  let text, draw;
+  if (fig === 'pie') { text = T.shdPie; draw = () => drawPie(n, k); }
+  else if (fig === 'bar') { text = T.shdBar; draw = () => drawBar(n, k); }
+  else { text = T.shdGrid; draw = () => drawGrid(cols, rows, k); }
+  return { kind: 'draw', text, draw, options: buildFractionOptions(k, n) };
+}
+
+function qFractionShade() {
+  const n = rand(2, 8), k = rand(1, n - 1);
+  return { kind: 'parts', total: n, target: k, text: T.shadeParts(fracHTML(k, n), n), checkTxt: T.check };
+}
+
+function qCompare() {
+  const pair = pick([[1,2,1,3],[1,2,2,4],[1,3,2,3],[1,4,3,4],[2,5,3,5],[3,6,1,2],[3,4,4,6],[1,8,3,8],[2,3,1,2],[1,2,3,4],[1,3,1,2],[2,4,1,2]]);
+  const [a, b, c, d] = pair;
+  const cmp = a * d - c * b;
+  const correct = cmp > 0 ? 0 : cmp < 0 ? 1 : 2;
+  return {
+    kind: 'draw',
+    text: T.cmpBars,
+    draw: () => drawCompare(a, b, c, d),
+    options: shuffle([
+      { label: T.aBigger, correct: correct === 0 },
+      { label: T.bBigger, correct: correct === 1 },
+      { label: T.equal, correct: correct === 2 }
+    ])
+  };
+}
+
+function qShapeName() {
+  const shape = pick(SHAPE_NAMES);
+  const others = shuffle(SHAPE_NAMES.filter(s => s !== shape)).slice(0, 3);
+  return {
+    kind: 'draw', text: T.shapeName,
+    draw: () => drawGeoWithFace(shape),
+    options: shuffle([{ label: T[shape], correct: true }].concat(others.map(s => ({ label: T[s], correct: false }))))
+  };
+}
+
+function qSides() {
+  const shape = pick(['triangle', 'square', 'rectangle', 'pentagon', 'hexagon', 'octagon']);
+  const n = SIDES[shape];
+  const cands = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8].filter(v => v !== n)).slice(0, 3).concat([n]);
+  return {
+    kind: 'draw',
+    text: T.shapeSides(T[shape]),
+    draw: () => drawGeoWithFace(shape),
+    options: shuffle(cands.map(v => ({ label: '' + v, correct: v === n })))
+  };
+}
+
+function qFindShape() {
+  const n = pick(SIDES_POOL);
+  const target = SHAPE_NAMES.find(s => SIDES[s] === n && s !== 'rectangle');
+  const others = shuffle(SHAPE_NAMES.filter(s => SIDES[s] !== n)).slice(0, 3);
+  const opts = shuffle([{ svg: svgShape(target), correct: true }].concat(others.map(s => ({ svg: svgShape(s), correct: false }))));
+  return { kind: 'svg', text: T.sidesPick(n), draw: null, options: opts };
+}
+
+function qSetFraction() {
+  const cols = 4, total = 8;
+  let types, circles;
+  do {
+    types = [];
+    for (let i = 0; i < total; i++) types.push(pick(['circle', 'triangle', 'square']));
+    circles = types.filter(t => t === 'circle').length;
+  } while (circles === 0 || circles === total);
+  return {
+    kind: 'draw',
+    text: T.setFrac,
+    draw: () => drawSetGrid(types, 'circle', cols),
+    options: buildFractionOptions(circles, total)
+  };
+}
+
+function genQuestion(levelId) {
+  if (levelId === 1) {
+    const t = weightPick([['ident', 0.55], ['parts', 0.25], ['cmp', 0.2]]);
+    if (t === 'parts') return qFractionShade();
+    if (t === 'cmp') return qCompare();
+    return qFractionIdentify(['pie', 'bar']);
+  }
+  if (levelId === 2) {
+    const t = weightPick([['name', 0.5], ['sides', 0.25], ['find', 0.25]]);
+    if (t === 'name') return qShapeName();
+    if (t === 'sides') return qSides();
+    return qFindShape();
+  }
+  const t = weightPick([['ident', 0.55], ['set', 0.25], ['cmp', 0.2]]);
+  if (t === 'set') return qSetFraction();
+  if (t === 'cmp') return qCompare();
+  return qFractionIdentify(['pie', 'grid3', 'grid4']);
+}
+
+/* ======================= game state / flow ======================= */
+let cur = null;        // { level, q, score, lives }
+let q = null;          // current question object
+let locked = false;    // answer lock during feedback
+
+const screens = ['menu', 'game', 'complete', 'over'];
+function show(name) {
+  screens.forEach(s => $('#screen-' + s).classList.toggle('hidden', s !== name));
+  if (name === 'menu') renderMenu();
+}
+function theme(level) {
+  const lv = LEVELS.find(l => l.id === level);
+  document.documentElement.style.setProperty('--accent', lv.color);
+  document.documentElement.style.setProperty('--accent-dark', lv.dark);
+}
+
+function applyLang() {
+  const he = lang === 'he';
+  document.documentElement.lang = he ? 'he' : 'en';
+  document.documentElement.dir = he ? 'rtl' : 'ltr';
+  document.body.classList.toggle('lang-he', he);
+  $('#appTitle').textContent = T.appTitle;
+  $('#appSubtitle').textContent = T.appSubtitle;
+  $('#howto').innerHTML = T.howto;
+  $('#lngSwitch').textContent = T.langBtn;
+  $('#checkBtn').textContent = T.check;
+  $('#replayBtn').textContent = T.replay;
+  $('#menuBtn').textContent = T.menu;
+  $('#retryBtn').textContent = T.tryAgain;
+  $('#overMenuBtn').textContent = T.menu;
+  document.title = T.appTitle + ' — ' + T.appSubtitle;
+  renderMenu();
+}
+
+function renderMenu() {
+  const unlocked = store.get('unlocked', 1);
+  const stars = store.get('stars', {});
+  const grid = $('#levelGrid');
+  grid.innerHTML = '';
+  LEVELS.forEach(lv => {
+    const open = lv.id <= unlocked;
+    const got = stars[lv.id] || 0;
+    const b = document.createElement('button');
+    b.className = 'level-card';
+    if (!open) b.disabled = true;
+    b.style.background = `linear-gradient(135deg, ${lv.color}, ${lv.dark})`;
+    const name = T['level_' + lv.id];
+    const desc = T['desc_' + lv.id];
+    b.innerHTML = `
+      <span class="big">${lv.emoji}</span>
+      <span class="info"><b>${name}</b><span>${desc}</span></span>
+      ${open ? `<span class="stars">${'★'.repeat(got)}${'☆'.repeat(3 - got)}</span>` : '<span class="lock">🔒</span>'}`;
+    b.addEventListener('click', () => { if (open) { startLevel(lv.id); } else { sndLock(); } });
+    grid.appendChild(b);
+  });
+}
+
+function startLevel(id) {
+  cur = { level: id, q: 0, score: 0, lives: 3, results: [] };
+  theme(id);
+  const lv = LEVELS.find(l => l.id === id);
+  $('#lvlName').textContent = T.lvlName(id, T['level_' + id] + ' ' + lv.emoji);
+  show('game');
+  nextQuestion();
+}
+
+function nextQuestion() {
+  if (cur.lives <= 0) { gameOver(); return; }
+  if (cur.q >= QS[cur.level]) { levelComplete(); return; }
+  q = genQuestion(cur.level);
+  locked = false;
+  cur.q++;
+  $('#qcount').textContent = T.qOf(cur.q, QS[cur.level]);
+  $('#progressFill').style.width = ((cur.q - 1) / QS[cur.level] * 100) + '%';
+  $('#qtext').innerHTML = q.text;
+  $('#fb').textContent = '';
+  $('#fb').className = '';
+  $('#choices').innerHTML = '';
+  $('#piecesWrap').classList.toggle('hidden', q.kind !== 'parts');
+  $('#qcanvas').classList.toggle('hidden', q.kind !== 'draw');
+  if (q.kind === 'parts') $('#checkBtn').textContent = T.check;
+  if (q.kind === 'draw') q.draw(getCtx());
+  if (q.kind === 'parts') buildPieces();
+  if (q.kind === 'svg' || q.kind === 'draw') buildChoices();
+}
+
+function buildPieces() {
+  $('#pieces').innerHTML = '';
+  for (let i = 0; i < q.total; i++) {
+    const p = document.createElement('div');
+    p.className = 'piece';
+    p.dataset.i = i;
+    p.addEventListener('click', () => {
+      if (locked) return;
+      p.classList.toggle('on');
+    });
+    $('#pieces').appendChild(p);
+  }
+}
+$('#checkBtn').addEventListener('click', () => {
+  if (locked || !cur || q.kind !== 'parts') return;
+  const on = document.querySelectorAll('#pieces .on').length;
+  finishAnswer(on === q.target, null);
+});
+
+function buildChoices() {
+  const wrap = $('#choices');
+  q.options.forEach((opt, i) => {
+    const b = document.createElement('button');
+    b.className = 'choice' + (opt.svg ? ' svgopt dir-ltr' : '');
+    b.innerHTML = opt.svg || opt.label;
+    b.addEventListener('click', () => answer(i));
+    wrap.appendChild(b);
+  });
+}
+
+function answer(i) {
+  if (locked || q.kind === 'parts') return;
+  const opt = q.options[i];
+  finishAnswer(opt.correct, i);
+}
+
+function finishAnswer(correct, clickedIdx) {
+  if (locked) return;
+  locked = true;
+  const plain = q.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  cur.results.push({ n: cur.q, text: plain, correct: correct });
+  if (correct) {
+    cur.score++;
+    sndGood();
+    showFeedback(T.correct, true);
+    markChoices(clickedIdx, true);
+  } else {
+    cur.lives--;
+    sndBad();
+    showFeedback(T.wrong(T.answerIs(getAnswerText(q))), false);
+    markChoices(clickedIdx, false);
+    updateHearts();
+  }
+  setTimeout(nextQuestion, 1500);
+}
+
+function getAnswerText(x) {
+  const found = x.options.find(o => o.correct);
+  if (found.svg) return T.shapeFallback;
+  return found.label.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function markChoices(clickedIdx, correct) {
+  const wrap = $('#choices');
+  [...wrap.children].forEach((b, i) => {
+    const opt = q.options[i];
+    if (opt.correct) b.classList.add('good');
+    else if (!correct) b.classList.add('dim');
+    b.disabled = true;
+  });
+  if (q.kind === 'parts') {
+    [...document.querySelectorAll('#pieces .piece')].forEach((p, i) => { p.classList.remove('on'); if (i < q.target) p.classList.add('on'); });
+  }
+}
+
+function showFeedback(txt, ok) {
+  $('#fb').textContent = txt;
+  $('#fb').className = ok ? 'good' : 'bad';
+  $('#fb').classList.add('pulse');
+  setTimeout(() => $('#fb').classList.remove('pulse'), 400);
+}
+
+function updateHearts() {
+  const h = Math.max(0, cur.lives);
+  $('#hearts').textContent = '❤️'.repeat(h) + '🖤'.repeat(3 - h);
+}
+
+/* ======================= stats rendering ======================= */
+function answeredStats() {
+  const answered = cur.results.length;
+  const right = cur.results.filter(r => r.correct).length;
+  const wrong = answered - right;
+  const pct = answered ? Math.round(right / answered * 100) : 0;
+  return { answered, right, wrong, pct };
+}
+function fillStats(kind) {
+  const st = answeredStats();
+  const p = kind === 'comp' ? 'stat' : 'over';
+  $(`#${p}Right`).textContent = st.right;
+  $(`#${p}Wrong`).textContent = st.wrong;
+  $(`#${p}Pct`).textContent = st.pct + '%';
+  $(`#${p}Score`).textContent = st.right;
+  $(`#${p === 'stat' ? 'lblRight' : 'overLblRight'}`).textContent = T.lblRight;
+  $(`#${p === 'stat' ? 'lblWrong' : 'overLblWrong'}`).textContent = T.lblWrong;
+  $(`#${p === 'stat' ? 'lblPct' : 'overLblPct'}`).textContent = T.lblPct;
+  $(`#${p === 'stat' ? 'lblScore' : 'overLblScore'}`).textContent = T.lblScore;
+  $(`#${p === 'stat' ? 'lblWrongList' : 'overLblWrongList'}`).textContent = T.lblWrongList;
+
+  const listWrap = $(kind === 'comp' ? '#wrongWrap' : '#overWrongWrap');
+  const list = $(kind === 'comp' ? '#wrongList' : '#overWrongList');
+  const wrongItems = cur.results.filter(r => !r.correct);
+  list.innerHTML = '';
+  if (wrongItems.length) {
+    listWrap.classList.remove('hidden');
+    wrongItems.forEach(r => {
+      const li = document.createElement('li');
+      li.textContent = T.wrongItem(r.n, r.text);
+      list.appendChild(li);
+    });
+  } else {
+    listWrap.classList.add('hidden');
+  }
+}
+
+/* ======================= level end ======================= */
+function levelComplete() {
+  const total = QS[cur.level];
+  const acc = cur.score / total;
+  let stars = acc >= 0.85 ? 3 : acc >= 0.55 ? 2 : 1;
+  if (cur.score === 0) stars = 0;
+  const prev = store.get('stars', {});
+  prev[cur.level] = Math.max(prev[cur.level] || 0, stars);
+  store.set('stars', prev);
+  store.set('unlocked', Math.min(3, Math.max(store.get('unlocked', 1), cur.level + 1)));
+
+  sndWin();
+  confetti();
+  $('#compEmoji').textContent = stars === 3 ? '🏆' : stars === 2 ? '🌟' : '👍';
+  $('#compTitle').textContent = T.complete(cur.level);
+  $('#compStars').innerHTML =
+    Array.from({ length: 3 }, (_, i) => `<span class="${i < stars ? 'got' : 'not'}">${i < stars ? '★' : '☆'}</span>`).join('');
+  fillStats('comp');
+  const hasNext = cur.level < 3;
+  $('#nextBtn').style.display = hasNext ? '' : 'none';
+  $('#nextBtn').textContent = hasNext ? T.nextName(T['level_' + (cur.level + 1)]) : '';
+  show('complete');
+}
+function gameOver() {
+  sndBad();
+  $('#overTitle').textContent = T.over;
+  $('#overStats').textContent = T.overStats(cur.score);
+  fillStats('over');
+  show('over');
+}
+
+/* toolbar */
+$('#quitBtn').addEventListener('click', () => show('menu'));
+$('#replayBtn').addEventListener('click', () => startLevel(cur.level));
+$('#retryBtn').addEventListener('click', () => startLevel(cur.level));
+$('#menuBtn').addEventListener('click', () => show('menu'));
+$('#overMenuBtn').addEventListener('click', () => show('menu'));
+$('#nextBtn').addEventListener('click', () => { if (cur.level < 3) startLevel(cur.level + 1); });
+
+/* keyboard 1-4 */
+document.addEventListener('keydown', e => {
+  if (!$('#screen-game').classList.contains('hidden')) {
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= 4 && !locked && q && q.kind !== 'parts') {
+      const idx = n - 1;
+      if (q.options[idx]) answer(idx);
+    }
+  }
+});
+
+/* ======================= confetti ======================= */
+function confetti() {
+  const colors = ['#FF5252', '#FFD740', '#69F0AE', '#40C4FF', '#FF4081', '#FF9800'];
+  for (let i = 0; i < 70; i++) {
+    const d = document.createElement('div');
+    d.className = 'confetti';
+    d.style.left = rand(0, 100) + 'vw';
+    d.style.background = pick(colors);
+    d.style.transform = 'rotate(' + rand(0, 360) + 'deg)';
+    d.style.animationDuration = rand(1600, 3200) + 'ms';
+    d.style.animationDelay = (Math.random() * 0.6) + 's';
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 4000);
+  }
+}
+
+/* ======================= boot ======================= */
+applyLang();
+updateMuteBtn();
+show('menu');
+</script>
+</body>
+</html>
